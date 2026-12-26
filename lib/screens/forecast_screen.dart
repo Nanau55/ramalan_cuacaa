@@ -24,16 +24,19 @@ class ForecastScreen extends StatelessWidget {
     final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton(
-        onPressed: onOpenAssistant,
-        backgroundColor: AppColors.accentIndigo,
-        foregroundColor: Colors.white,
-        elevation: 6,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.auto_awesome_rounded, size: 24),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 80),
+        child: FloatingActionButton(
+          onPressed: onOpenAssistant,
+          backgroundColor: AppColors.accentIndigo,
+          foregroundColor: Colors.white,
+          elevation: 6,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.auto_awesome_rounded, size: 24),
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 96),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 180),
         children: [
           // Header
           Row(
@@ -47,7 +50,7 @@ class ForecastScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 25,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: Colors.white,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -55,7 +58,7 @@ class ForecastScreen extends StatelessWidget {
                     weatherContext.location,
                     style: TextStyle(
                       fontSize: 13.5,
-                      color: AppColors.textMuted,
+                      color: Colors.white70,
                     ),
                   ),
                 ],
@@ -66,16 +69,16 @@ class ForecastScreen extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceWhite,
+                  color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.borderSoft),
+                  border: Border.all(color: Colors.white38),
                 ),
                 child: const Text(
                   '7 Hari',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -84,8 +87,7 @@ class ForecastScreen extends StatelessWidget {
           const SizedBox(height: 18),
 
           // Ramalan Besok Card
-          SoftCard(
-            gradientColors: const [Color(0xFFF6F9FF), Color(0xFFEEF3FF)],
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -100,7 +102,7 @@ class ForecastScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.accentIndigo,
+                            color: Color(0xFFC7D2FE),
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -109,7 +111,7 @@ class ForecastScreen extends StatelessWidget {
                           WeatherDates.formatFullDate(tomorrow),
                           style: TextStyle(
                             fontSize: 13.5,
-                            color: AppColors.textSecondary,
+                            color: Colors.white70,
                           ),
                         ),
                       ],
@@ -158,7 +160,7 @@ class ForecastScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: Colors.white,
                               letterSpacing: -0.6,
                             ),
                           ),
@@ -168,14 +170,14 @@ class ForecastScreen extends StatelessWidget {
                               text: 'Estimasi hujan ',
                               style: TextStyle(
                                 fontSize: 13.5,
-                                color: AppColors.textSecondary,
+                                color: Colors.white70,
                               ),
                               children: [
                                 TextSpan(
                                   text: '28.5 mm',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.accentIndigo,
+                                    color: Color(0xFFC7D2FE),
                                   ),
                                 ),
                               ],
@@ -186,7 +188,7 @@ class ForecastScreen extends StatelessWidget {
                             'Suhu 23.0°C – 31.2°C • Tutupan\nAwan 86%',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textMuted,
+                              color: Colors.white70,
                               height: 1.35,
                             ),
                           ),
@@ -210,7 +212,7 @@ class ForecastScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                 ),
               ),
               Text(
@@ -218,7 +220,7 @@ class ForecastScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textMuted,
+                  color: Colors.white70,
                 ),
               ),
             ],
@@ -279,9 +281,18 @@ class _ExpandableDayState extends State<_ExpandableDay> {
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
                     child: Row(
                       children: [
-                        const Icon(Icons.tips_and_updates_outlined, size: 18),
+                        const Icon(
+                          Icons.tips_and_updates_outlined,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                         const SizedBox(width: 8),
-                        Expanded(child: Text(tip)),
+                        Expanded(
+                          child: Text(
+                            tip,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
                       ],
                     ),
                   )
@@ -306,7 +317,7 @@ class _DailyForecastCard extends StatelessWidget {
         ? const Color(0xFF3B82F6)
         : AppColors.accentAmber;
 
-    return SoftCard(
+    return GlassCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
@@ -316,14 +327,14 @@ class _DailyForecastCard extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: AppColors.softBlueBg,
+                  color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
                   conditionIcon(item.condition),
                   color: item.condition == WeatherConditionType.sunny
                       ? AppColors.accentAmber
-                      : AppColors.primaryBlue,
+                      : Colors.white,
                 ),
               ),
               const SizedBox(width: 12),
@@ -336,7 +347,7 @@ class _DailyForecastCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: Colors.white,
                       ),
                     ),
                     Text(
@@ -346,7 +357,7 @@ class _DailyForecastCard extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: item.condition == WeatherConditionType.sunny
                             ? AppColors.accentAmber
-                            : AppColors.accentIndigo,
+                            : const Color(0xFFC7D2FE),
                       ),
                     ),
                   ],
@@ -356,7 +367,7 @@ class _DailyForecastCard extends StatelessWidget {
                 '${item.minTemp.toStringAsFixed(1)}°',
                 style: const TextStyle(
                   fontSize: 13.5,
-                  color: AppColors.textMuted,
+                  color: Colors.white70,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -377,7 +388,7 @@ class _DailyForecastCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                 ),
               ),
             ],
@@ -389,7 +400,7 @@ class _DailyForecastCard extends StatelessWidget {
                 'Tutupan Awan',
                 style: TextStyle(
                   fontSize: 12.5,
-                  color: AppColors.textSecondary,
+                  color: Colors.white70,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -400,7 +411,7 @@ class _DailyForecastCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: item.cloudCover / 100,
                     minHeight: 7,
-                    backgroundColor: const Color(0xFFE2E8F0),
+                    backgroundColor: Colors.white24,
                     valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   ),
                 ),
@@ -411,7 +422,7 @@ class _DailyForecastCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: Colors.white,
                 ),
               ),
             ],

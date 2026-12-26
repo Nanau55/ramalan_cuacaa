@@ -99,3 +99,30 @@ IconData conditionIcon(WeatherConditionType type) {
       return Icons.wb_sunny_rounded;
   }
 }
+
+/// Kartu kaca transparan untuk dipakai di atas WeatherBackground.
+class GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius borderRadius;
+
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.borderRadius = const BorderRadius.all(Radius.circular(24)),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: borderRadius,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      ),
+      child: child,
+    );
+  }
+}

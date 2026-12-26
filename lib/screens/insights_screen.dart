@@ -33,20 +33,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
         : logs.where((e) => e.condition == _selectedFilter).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
       children: [
         const Text(
           'Dataset & Insights',
           style: TextStyle(
             fontSize: 25,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: Colors.white,
             letterSpacing: -0.5,
           ),
         ),
         Text(
           weatherContext.location,
-          style: TextStyle(fontSize: 13.5, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 13.5, color: Colors.white70),
         ),
         const SizedBox(height: 16),
 
@@ -54,7 +54,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         Container(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: AppColors.softBlueBg,
+            color: Colors.white.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(999),
           ),
           child: Row(
@@ -75,7 +75,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         const SizedBox(height: 18),
 
         // Chart Card
-        SoftCard(
+        GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -91,7 +91,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           style: TextStyle(
                             fontSize: 16.5,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: Colors.white,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -101,7 +101,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                               : 'Rata-rata 28.7°C • Total 312 mm',
                           style: const TextStyle(
                             fontSize: 12.5,
-                            color: AppColors.textMuted,
+                            color: Colors.white70,
                           ),
                         ),
                       ],
@@ -116,7 +116,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
+                          color: Colors.white70,
                         ),
                       ),
                       SizedBox(width: 10),
@@ -127,7 +127,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
+                          color: Colors.white70,
                         ),
                       ),
                     ],
@@ -167,7 +167,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 '${points[_month].month}: ${points[_month].temp}°C, '
                 'intensitas hujan relatif '
                 '${(points[_month].rainfallNormalized * 100).round()}%',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
@@ -183,7 +186,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: Colors.white,
               ),
             ),
             Text(
@@ -191,7 +194,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textMuted,
+                color: Colors.white70,
               ),
             ),
           ],
@@ -208,23 +211,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
             itemBuilder: (context, index) {
               final label = _filters[index];
               final selected = label == _selectedFilter;
-              return ChoiceChip(
+                            return ChoiceChip(
                 label: Text(label),
                 selected: selected,
                 onSelected: (_) => setState(() => _selectedFilter = label),
-                selectedColor: AppColors.primaryBlue,
-                backgroundColor: AppColors.surfaceWhite,
-                labelStyle: TextStyle(
+                color: const WidgetStatePropertyAll(AppColors.primaryBlue),
+                labelStyle: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : AppColors.textSecondary,
+                  color: Colors.white,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                   side: BorderSide(
-                    color: selected
-                        ? AppColors.primaryBlue
-                        : AppColors.borderSoft,
+                    color: selected ? Colors.white : Colors.transparent,
+                    width: 2,
                   ),
                 ),
                 showCheckmark: false,
@@ -246,7 +247,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted,
+                    color: Colors.white70,
                   ),
                 ),
               ),
@@ -257,7 +258,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted,
+                    color: Colors.white70,
                   ),
                 ),
               ),
@@ -269,7 +270,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textMuted,
+                    color: Colors.white70,
                   ),
                 ),
               ),
@@ -282,7 +283,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ...filteredLogs.map(
           (log) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: SoftCard(
+            child: GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               borderRadius: BorderRadius.circular(18),
               child: Row(
@@ -294,7 +295,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -304,7 +305,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       log.condition,
                       style: const TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondary,
+                        color: Colors.white70,
                       ),
                     ),
                   ),
@@ -380,7 +381,7 @@ class _SeasonTab extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: selected ? AppColors.primaryBlue : AppColors.textSecondary,
+              color: selected ? AppColors.primaryBlue : Colors.white,
             ),
           ),
         ),
@@ -408,7 +409,7 @@ class _ClimateChartPainter extends CustomPainter {
 
     // Garis grid putus-putus
     final gridPaint = Paint()
-      ..color = const Color(0xFFE2E8F0)
+      ..color = Colors.white24
       ..strokeWidth = 1;
     for (final ratio in [0.15, 0.5, 0.85]) {
       final y = chartHeight * ratio;
@@ -453,7 +454,7 @@ class _ClimateChartPainter extends CustomPainter {
           text: p.month,
           style: const TextStyle(
             fontSize: 11.5,
-            color: AppColors.textMuted,
+            color: Colors.white70,
             fontWeight: FontWeight.w500,
           ),
         ),
