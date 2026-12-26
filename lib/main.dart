@@ -35,7 +35,7 @@ class _AwanKuAppState extends State<AwanKuApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'AwanKu',
+      title: 'AwanKuu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       builder: (context, child) => WeatherContextScope(
