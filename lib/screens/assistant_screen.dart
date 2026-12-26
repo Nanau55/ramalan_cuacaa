@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/api_service.dart';
 import '../data/dummy_weather_data.dart';
 import '../models/weather_models.dart';
 import '../theme/app_theme.dart';
@@ -30,17 +31,14 @@ class _AssistantScreenState extends State<AssistantScreen> {
     _controller.clear();
     _scrollToEnd();
 
-    await Future.delayed(const Duration(milliseconds: 900));
+    final reply = await WeatherApiService.sendChatMessage(text);
     if (!mounted) return;
     setState(() {
       _typing = false;
       _messages.add(
         ChatMessage(
-          text: _generateSmartReply(text),
+          text: reply,
           isUser: false,
-          tempBadge: '27.8°C',
-          rainBadge: '88% Hujan',
-          windBadge: '9.0 km/h',
         ),
       );
     });
