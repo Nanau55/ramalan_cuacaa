@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'weather_dates.dart';
 import '../models/weather_models.dart';
 
 class DummyWeatherData {
-  static const location = 'Surakarta, ID';
-
   static const hourly = [
     HourlyForecast(
       time: '00:00',
@@ -48,47 +47,77 @@ class DummyWeatherData {
     ),
   ];
 
-  static const daily = [
-    DailyForecast(
-      dayLabel: 'Selasa, 2 Jan',
+  static int closestHourlyIndex(DateTime time) {
+    final currentMinutes = time.hour * 60 + time.minute;
+    var closestIndex = 0;
+    var shortestDistance = 24 * 60;
+
+    for (final (index, forecast) in hourly.indexed) {
+      final parts = forecast.time.split(':');
+      final forecastMinutes = int.parse(parts[0]) * 60 + int.parse(parts[1]);
+      final difference = (currentMinutes - forecastMinutes).abs();
+      final distance = difference <= 12 * 60
+          ? difference
+          : 24 * 60 - difference;
+      if (distance < shortestDistance) {
+        closestIndex = index;
+        shortestDistance = distance;
+      }
+    }
+
+    return closestIndex;
+  }
+
+  static const _dailyWeather = [
+    (
       condition: WeatherConditionType.heavyRain,
       conditionLabel: 'Hujan Lebat',
       minTemp: 23.0,
       maxTemp: 31.2,
       cloudCover: 86,
     ),
-    DailyForecast(
-      dayLabel: 'Rabu, 3 Jan',
+    (
       condition: WeatherConditionType.lightRain,
       conditionLabel: 'Hujan Ringan',
       minTemp: 23.4,
       maxTemp: 31.8,
       cloudCover: 72,
     ),
-    DailyForecast(
-      dayLabel: 'Kamis, 4 Jan',
+    (
       condition: WeatherConditionType.cloudy,
       conditionLabel: 'Berawan',
       minTemp: 24.1,
       maxTemp: 32.6,
       cloudCover: 54,
     ),
-    DailyForecast(
-      dayLabel: 'Jumat, 5 Jan',
+    (
       condition: WeatherConditionType.sunny,
       conditionLabel: 'Cerah',
       minTemp: 24.6,
       maxTemp: 33.4,
       cloudCover: 22,
     ),
-    DailyForecast(
-      dayLabel: 'Sabtu, 6 Jan',
+    (
       condition: WeatherConditionType.lightRain,
       conditionLabel: 'Hujan Ringan',
       minTemp: 23.5,
       maxTemp: 30.9,
       cloudCover: 64,
     ),
+  ];
+
+  static List<DailyForecast> dailyForecasts(DateTime today) => [
+    for (final (index, forecast) in _dailyWeather.indexed)
+      DailyForecast(
+        dayLabel: WeatherDates.formatShortDate(
+          DateTime(today.year, today.month, today.day + index + 1),
+        ),
+        condition: forecast.condition,
+        conditionLabel: forecast.conditionLabel,
+        minTemp: forecast.minTemp,
+        maxTemp: forecast.maxTemp,
+        cloudCover: forecast.cloudCover,
+      ),
   ];
 
   static const wetSeasonPoints = [
@@ -109,37 +138,32 @@ class DummyWeatherData {
     MonthlyClimatePoint(month: 'Sep', temp: 29.5, rainfallNormalized: 0.16),
   ];
 
-  static const logs = [
-    WeatherLogEntry(
-      date: '2024-01-01',
+  static const _logWeather = [
+    (
       condition: 'Hujan Lebat',
       nextForecast: 'Hujan Lebat',
       badgeBg: Color(0xFFE0E7FF),
       badgeText: Color(0xFF4338CA),
     ),
-    WeatherLogEntry(
-      date: '2023-12-31',
+    (
       condition: 'Hujan Ringan',
       nextForecast: 'Hujan Lebat',
       badgeBg: Color(0xFFE0E7FF),
       badgeText: Color(0xFF4338CA),
     ),
-    WeatherLogEntry(
-      date: '2023-12-30',
+    (
       condition: 'Hujan Lebat',
       nextForecast: 'Hujan Ringan',
       badgeBg: Color(0xFFDBEAFE),
       badgeText: Color(0xFF1D4ED8),
     ),
-    WeatherLogEntry(
-      date: '2023-12-29',
+    (
       condition: 'Cerah',
       nextForecast: 'Cerah',
       badgeBg: Color(0xFFFEF3C7),
       badgeText: Color(0xFFB45309),
     ),
-    WeatherLogEntry(
-      date: '2023-12-28',
+    (
       condition: 'Hujan Ringan',
       nextForecast: 'Berawan',
       badgeBg: Color(0xFFE0F2FE),
@@ -147,10 +171,23 @@ class DummyWeatherData {
     ),
   ];
 
+  static List<WeatherLogEntry> logsFor(DateTime today) => [
+    for (final (index, entry) in _logWeather.indexed)
+      WeatherLogEntry(
+        date: WeatherDates.formatIsoDate(
+          DateTime(today.year, today.month, today.day - index),
+        ),
+        condition: entry.condition,
+        nextForecast: entry.nextForecast,
+        badgeBg: entry.badgeBg,
+        badgeText: entry.badgeText,
+      ),
+  ];
+
   static const initialMessages = [
     ChatMessage(text: 'Apakah besok aman untuk lari pagi jam 6?', isUser: true),
     ChatMessage(
-      text: 'Besok pagi (2024-01-02) pukul 06:00–07:30 WIB kondisi cukup bersahabat dan sejuk. Hujan lebat baru diprediksi turun menjelang siang.',
+      text: 'Besok pagi pukul 06:00–07:30 WIB kondisi cukup bersahabat dan sejuk. Hujan lebat baru diprediksi turun menjelang siang.',
       isUser: false,
       tempBadge: '25.4°C',
       rainBadge: 'Pagi 22%',

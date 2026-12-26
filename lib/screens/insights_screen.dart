@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/dummy_weather_data.dart';
+import '../data/weather_context.dart';
 import '../models/weather_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -21,15 +22,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final weatherContext = WeatherContextScope.of(context);
     final points = _isWetSeason
         ? DummyWeatherData.wetSeasonPoints
         : DummyWeatherData.drySeasonPoints;
 
+    final logs = DummyWeatherData.logsFor(weatherContext.now);
     final filteredLogs = _selectedFilter == 'Semua'
-        ? DummyWeatherData.logs
-        : DummyWeatherData.logs
-              .where((e) => e.condition == _selectedFilter)
-              .toList();
+        ? logs
+        : logs.where((e) => e.condition == _selectedFilter).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
@@ -43,8 +44,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
             letterSpacing: -0.5,
           ),
         ),
-        const Text(
-          DummyWeatherData.location,
+        Text(
+          weatherContext.location,
           style: TextStyle(fontSize: 13.5, color: AppColors.textMuted),
         ),
         const SizedBox(height: 16),
@@ -149,7 +150,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       tween: Tween(begin: 0, end: 1),
                       duration: const Duration(milliseconds: 600),
                       curve: Curves.easeOutCubic,
-                      builder: (_, progress, __) => CustomPaint(
+                      builder: (_, progress, _) => CustomPaint(
                         size: Size(box.maxWidth, 175),
                         painter: _ClimateChartPainter(
                           points: points,
@@ -203,7 +204,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _filters.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final label = _filters[index];
               final selected = label == _selectedFilter;

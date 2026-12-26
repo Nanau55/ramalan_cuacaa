@@ -20,7 +20,9 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _currentIndex = 0;
-  WeatherConditionType _todayCondition = DummyWeatherData.hourly[4].condition;
+  WeatherConditionType _todayCondition = DummyWeatherData
+      .hourly[DummyWeatherData.closestHourlyIndex(DateTime.now())]
+      .condition;
 
   void _openAssistant() {
     Navigator.of(context).push(

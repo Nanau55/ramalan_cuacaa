@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/dummy_weather_data.dart';
+import '../data/weather_context.dart';
+import '../data/weather_dates.dart';
 import '../models/weather_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -13,6 +15,13 @@ class ForecastScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final weatherContext = WeatherContextScope.of(context);
+    final tomorrow = DateTime(
+      weatherContext.now.year,
+      weatherContext.now.month,
+      weatherContext.now.day + 1,
+    );
+    final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: FloatingActionButton(
@@ -30,7 +39,7 @@ class ForecastScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -43,7 +52,7 @@ class ForecastScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    DummyWeatherData.location,
+                    weatherContext.location,
                     style: TextStyle(
                       fontSize: 13.5,
                       color: AppColors.textMuted,
@@ -83,7 +92,7 @@ class ForecastScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -97,7 +106,7 @@ class ForecastScreen extends StatelessWidget {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Selasa, 2024-01-02',
+                          WeatherDates.formatFullDate(tomorrow),
                           style: TextStyle(
                             fontSize: 13.5,
                             color: AppColors.textSecondary,
@@ -222,7 +231,7 @@ class ForecastScreen extends StatelessWidget {
               spacing: 12,
               runSpacing: 12,
               children: [
-                for (final day in DummyWeatherData.daily)
+                for (final day in dailyForecasts)
                   SizedBox(
                     width: box.maxWidth >= 800
                         ? (box.maxWidth - 12) / 2

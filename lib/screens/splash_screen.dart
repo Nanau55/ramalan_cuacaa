@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../data/dummy_weather_data.dart';
+import '../data/weather_context.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/cute_cloud_mascot.dart';
@@ -43,8 +43,8 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => const MainShellScreen(),
-        transitionsBuilder: (_, animation, __, child) =>
+        pageBuilder: (_, _, _) => const MainShellScreen(),
+        transitionsBuilder: (_, animation, _, child) =>
             FadeTransition(opacity: animation, child: child),
         transitionDuration: const Duration(milliseconds: 450),
       ),
@@ -60,6 +60,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final weatherContext = WeatherContextScope.of(context);
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -84,9 +85,7 @@ class _SplashScreenState extends State<SplashScreen>
                   const SizedBox(height: 28),
                   GestureDetector(
                     onTap: _goToMain,
-                    child: const LocationPill(
-                      location: DummyWeatherData.location,
-                    ),
+                    child: LocationPill(location: weatherContext.location),
                   ),
                   const Spacer(),
                   Container(

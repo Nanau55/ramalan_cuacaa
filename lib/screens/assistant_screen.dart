@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_service.dart';
 import '../data/dummy_weather_data.dart';
+import '../data/weather_context.dart';
 import '../models/weather_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -61,6 +62,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final weatherContext = WeatherContextScope.of(context);
+    final city = weatherContext.location.split(',').first;
     return Scaffold(
       backgroundColor: AppColors.backgroundBottom,
       body: SafeArea(
@@ -103,7 +106,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -116,7 +119,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           ),
                         ),
                         Text(
-                          DummyWeatherData.location,
+                          weatherContext.location,
                           style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textMuted,
@@ -206,15 +209,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        const Text.rich(
+                        Text.rich(
                           TextSpan(
-                            text: 'Surakarta berpotensi ',
+                            text: '$city berpotensi ',
                             style: TextStyle(
                               fontSize: 14,
                               color: AppColors.textPrimary,
                               height: 1.45,
                             ),
-                            children: [
+                            children: const [
                               TextSpan(
                                 text: 'Hujan Lebat (23.4 mm)',
                                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -244,7 +247,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 itemCount: DummyWeatherData.quickPrompts.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final prompt = DummyWeatherData.quickPrompts[index];
                   return ActionChip(
@@ -276,7 +279,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       controller: _controller,
                       onSubmitted: _sendMessage,
                       decoration: InputDecoration(
-                        hintText: 'Tanya cuaca Surakarta...',
+                        hintText: 'Tanya cuaca $city...',
                         hintStyle: const TextStyle(
                           fontSize: 13.5,
                           color: AppColors.textMuted,

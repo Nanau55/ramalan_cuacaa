@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/dummy_weather_data.dart';
+import '../data/weather_context.dart';
+import '../data/weather_dates.dart';
 import '../models/weather_models.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/weather_background.dart';
@@ -20,7 +24,46 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  int _selected = 4; // 12:00
+  int? _manualSelection;
+  late int _automaticSelection;
+  Timer? _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _automaticSelection = DummyWeatherData.closestHourlyIndex(DateTime.now());
+    _scheduleClockUpdate();
+  }
+
+  void _scheduleClockUpdate() {
+    final now = DateTime.now();
+    _clockTimer = Timer(
+      Duration(
+        minutes: 1,
+        seconds: -now.second,
+        milliseconds: -now.millisecond,
+      ),
+      () {
+        if (!mounted) return;
+        if (_manualSelection == null) {
+          final selection = DummyWeatherData.closestHourlyIndex(DateTime.now());
+          if (selection != _automaticSelection) {
+            setState(() => _automaticSelection = selection);
+            widget.onConditionChanged?.call(
+              DummyWeatherData.hourly[selection].condition,
+            );
+          }
+        }
+        _scheduleClockUpdate();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
 
   String _label(WeatherConditionType c) => switch (c) {
     WeatherConditionType.heavyRain => 'Hujan deras',
@@ -56,7 +99,10 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hour = DummyWeatherData.hourly[_selected];
+    final weatherContext = WeatherContextScope.of(context);
+    final selected = _manualSelection ?? _automaticSelection;
+    final hour = DummyWeatherData.hourly[selected];
+    final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
 
     final content = SafeArea(
       bottom: false,
@@ -68,11 +114,11 @@ class _TodayScreenState extends State<TodayScreen> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
               children: [
-                const Text(
-                  DummyWeatherData.location,
+                Text(
+                  weatherContext.location,
                   style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
                 ),
-                const Text('Senin, 1 Januari 2024'),
+                Text(WeatherDates.formatFullDate(weatherContext.now)),
                 const SizedBox(height: 48),
                 Text(
                   '${hour.temp.round()}°',
@@ -98,7 +144,7 @@ class _TodayScreenState extends State<TodayScreen> {
                         for (final (i, h) in DummyWeatherData.hourly.indexed)
                           GestureDetector(
                             onTap: () {
-                              setState(() => _selected = i);
+                              setState(() => _manualSelection = i);
                               widget.onConditionChanged?.call(
                                 DummyWeatherData.hourly[i].condition,
                               );
@@ -107,7 +153,7 @@ class _TodayScreenState extends State<TodayScreen> {
                               width: 82,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
-                                color: i == _selected
+                                color: i == selected
                                     ? const Color(0xFF1D6FE0)
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(18),
@@ -137,7 +183,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 _glass(
                   Column(
                     children: [
-                      for (final d in DummyWeatherData.daily)
+                      for (final d in dailyForecasts)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           child: Row(
