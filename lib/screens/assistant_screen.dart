@@ -35,12 +35,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     if (!mounted) return;
     setState(() {
       _typing = false;
-      _messages.add(
-        ChatMessage(
-          text: reply,
-          isUser: false,
-        ),
-      );
+      _messages.add(ChatMessage(text: reply, isUser: false));
     });
     _scrollToEnd();
   }
@@ -55,17 +50,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
         );
       }
     });
-  }
-
-  String _generateSmartReply(String query) {
-    final q = query.toLowerCase();
-    if (q.contains('payung')) {
-      return 'Ya, sangat disarankan membawa payung hari ini. Peluang hujan di Surakarta mencapai 88% dengan intensitas lebat (23.4 mm).';
-    }
-    if (q.contains('jemur')) {
-      return 'Kurang ideal menjemur pakaian di luar ruangan hari ini karena kelembaban 80% dan potensi hujan lebat hingga sore.';
-    }
-    return 'Berdasarkan data Surakarta, hujan lebat dominan pada siang hingga sore hari. Rencanakan aktivitas luar ruang sebelum pukul 14:00 WIB.';
   }
 
   @override
