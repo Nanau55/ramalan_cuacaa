@@ -196,7 +196,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                     SizedBox(height: isCompact ? 24 : 32),
                     Text(
-                      temp == null ? '--°' : '${temp.toStringAsFixed(1)}°',
+                      temp == null ? '--°' : '${temp.round()}°',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: temperatureSize,
@@ -256,6 +256,7 @@ class _TodayScreenState extends State<TodayScreen> {
                                           style: const TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w600,
+                                            color: Colors.white,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
@@ -274,6 +275,7 @@ class _TodayScreenState extends State<TodayScreen> {
                                           style: const TextStyle(
                                             fontSize: 22,
                                             fontWeight: FontWeight.w600,
+                                            color: Colors.white,
                                           ),
                                         ),
                                       ],
