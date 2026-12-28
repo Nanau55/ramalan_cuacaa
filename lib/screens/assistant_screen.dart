@@ -64,6 +64,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Widget build(BuildContext context) {
     final weatherContext = WeatherContextScope.of(context);
     final city = weatherContext.location.split(',').first;
+    final summaryHour = DummyWeatherData.summaryHour;
+    final summaryCondition = DummyWeatherData.conditionLabel(
+      summaryHour.condition,
+    );
     return Scaffold(
       backgroundColor: AppColors.backgroundBottom,
       body: SafeArea(
@@ -177,7 +181,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
@@ -188,7 +192,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                                   color: AppColors.accentIndigo,
                                 ),
                                 SizedBox(width: 6),
-                                Text(
+                                const Text(
                                   'Ringkasan Cerdas Hari Ini',
                                   style: TextStyle(
                                     fontSize: 13.5,
@@ -199,8 +203,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                               ],
                             ),
                             Text(
-                              '27.8°C',
-                              style: TextStyle(
+                              '${summaryHour.temp.toStringAsFixed(1)}°C',
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.textPrimary,
@@ -217,14 +221,15 @@ class _AssistantScreenState extends State<AssistantScreen> {
                               color: AppColors.textPrimary,
                               height: 1.45,
                             ),
-                            children: const [
+                            children: [
                               TextSpan(
-                                text: 'Hujan Lebat (23.4 mm)',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                                text:
+                                    '$summaryCondition (${DummyWeatherData.expectedRainfallMm.toStringAsFixed(1)} mm). ',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
-                              TextSpan(
-                                text: ' hingga sore. Siapkan payung dan hindari rute rawan genangan setelah pukul 14:00 WIB.',
-                              ),
+                              TextSpan(text: DummyWeatherData.rainWarning),
                             ],
                           ),
                         ),

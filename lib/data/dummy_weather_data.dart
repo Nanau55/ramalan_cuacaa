@@ -1,9 +1,17 @@
-import 'package:flutter/material.dart';
-
 import 'weather_dates.dart';
 import '../models/weather_models.dart';
 
 class DummyWeatherData {
+  static const summaryHour = HourlyForecast(
+    time: '12:00',
+    temp: 27.8,
+    condition: WeatherConditionType.heavyRain,
+  );
+
+  static const expectedRainfallMm = 23.4;
+  static const rainWarning =
+      'Potensi hujan hingga sore; hindari aktivitas luar setelah 14:00 WIB.';
+
   static const hourly = [
     HourlyForecast(
       time: '00:00',
@@ -22,22 +30,18 @@ class DummyWeatherData {
     ),
     HourlyForecast(
       time: '09:00',
-      temp: 29.6,
+      temp: 30.0,
       condition: WeatherConditionType.sunny,
     ),
-    HourlyForecast(
-      time: '12:00',
-      temp: 27.8,
-      condition: WeatherConditionType.heavyRain,
-    ),
+    summaryHour,
     HourlyForecast(
       time: '15:00',
-      temp: 26.5,
+      temp: 27.0,
       condition: WeatherConditionType.storm,
     ),
     HourlyForecast(
       time: '18:00',
-      temp: 24.9,
+      temp: 25.0,
       condition: WeatherConditionType.lightRain,
     ),
     HourlyForecast(
@@ -46,6 +50,15 @@ class DummyWeatherData {
       condition: WeatherConditionType.cloudy,
     ),
   ];
+
+  static String conditionLabel(WeatherConditionType condition) =>
+      switch (condition) {
+        WeatherConditionType.heavyRain => 'Hujan Lebat',
+        WeatherConditionType.storm => 'Badai petir',
+        WeatherConditionType.lightRain => 'Hujan Ringan',
+        WeatherConditionType.cloudy => 'Berawan',
+        WeatherConditionType.sunny => 'Cerah',
+      };
 
   static int closestHourlyIndex(DateTime time) {
     final currentMinutes = time.hour * 60 + time.minute;
@@ -73,7 +86,7 @@ class DummyWeatherData {
       condition: WeatherConditionType.heavyRain,
       conditionLabel: 'Hujan Lebat',
       minTemp: 23.0,
-      maxTemp: 31.2,
+      maxTemp: 31.0,
       cloudCover: 86,
     ),
     (
@@ -138,37 +151,30 @@ class DummyWeatherData {
     MonthlyClimatePoint(month: 'Sep', temp: 29.5, rainfallNormalized: 0.16),
   ];
 
+  static ({double temperature, double rainfallPercent}) climateSummary(
+    List<MonthlyClimatePoint> points,
+  ) {
+    if (points.isEmpty) {
+      return (temperature: 0, rainfallPercent: 0);
+    }
+
+    final temperature =
+        points.fold<double>(0, (sum, point) => sum + point.temp) /
+        points.length;
+    final rainfall =
+        points.fold<double>(0, (sum, point) => sum + point.rainfallNormalized) /
+        points.length *
+        100;
+
+    return (temperature: temperature, rainfallPercent: rainfall);
+  }
+
   static const _logWeather = [
-    (
-      condition: 'Hujan Lebat',
-      nextForecast: 'Hujan Lebat',
-      badgeBg: Color(0xFFE0E7FF),
-      badgeText: Color(0xFF4338CA),
-    ),
-    (
-      condition: 'Hujan Ringan',
-      nextForecast: 'Hujan Lebat',
-      badgeBg: Color(0xFFE0E7FF),
-      badgeText: Color(0xFF4338CA),
-    ),
-    (
-      condition: 'Hujan Lebat',
-      nextForecast: 'Hujan Ringan',
-      badgeBg: Color(0xFFDBEAFE),
-      badgeText: Color(0xFF1D4ED8),
-    ),
-    (
-      condition: 'Cerah',
-      nextForecast: 'Cerah',
-      badgeBg: Color(0xFFFEF3C7),
-      badgeText: Color(0xFFB45309),
-    ),
-    (
-      condition: 'Hujan Ringan',
-      nextForecast: 'Berawan',
-      badgeBg: Color(0xFFE0F2FE),
-      badgeText: Color(0xFF0369A1),
-    ),
+    (condition: 'Hujan Lebat'),
+    (condition: 'Hujan Ringan'),
+    (condition: 'Hujan Lebat'),
+    (condition: 'Cerah'),
+    (condition: 'Hujan Ringan'),
   ];
 
   static List<WeatherLogEntry> logsFor(DateTime today) => [
@@ -178,9 +184,6 @@ class DummyWeatherData {
           DateTime(today.year, today.month, today.day - index),
         ),
         condition: entry.condition,
-        nextForecast: entry.nextForecast,
-        badgeBg: entry.badgeBg,
-        badgeText: entry.badgeText,
       ),
   ];
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/dummy_weather_data.dart';
 import '../data/weather_context.dart';
+import '../data/weather_dates.dart';
 import '../models/weather_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -26,6 +27,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final points = _isWetSeason
         ? DummyWeatherData.wetSeasonPoints
         : DummyWeatherData.drySeasonPoints;
+    final climateSummary = DummyWeatherData.climateSummary(points);
+    final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
+    final tomorrow = dailyForecasts.first;
+    final tomorrowDate = DateTime(
+      weatherContext.now.year,
+      weatherContext.now.month,
+      weatherContext.now.day + 1,
+    );
 
     final logs = DummyWeatherData.logsFor(weatherContext.now);
     final filteredLogs = _selectedFilter == 'Semua'
@@ -48,6 +57,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
           weatherContext.location,
           style: TextStyle(fontSize: 13.5, color: Colors.white70),
         ),
+        const SizedBox(height: 4),
+        Text(
+          WeatherDates.formatFullDate(weatherContext.now),
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 16),
 
         // Segmented Musim
@@ -68,6 +86,64 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 label: 'Musim Kemarau',
                 selected: !_isWetSeason,
                 onTap: () => setState(() => _isWetSeason = false),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          borderRadius: BorderRadius.circular(18),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.accentIndigo,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  conditionIcon(tomorrow.condition),
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Prakiraan besok',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFC7D2FE),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${WeatherDates.formatFullDate(tomorrowDate)} • '
+                      '${tomorrow.conditionLabel}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${tomorrow.minTemp.toStringAsFixed(1)}°C – '
+                      '${tomorrow.maxTemp.toStringAsFixed(1)}°C',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -96,9 +172,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _isWetSeason
-                              ? 'Rata-rata 27.4°C • Total 1,842 mm'
-                              : 'Rata-rata 28.7°C • Total 312 mm',
+                          'Rata-rata ${climateSummary.temperature.toStringAsFixed(1)}°C'
+                          ' • Intensitas hujan ${climateSummary.rainfallPercent.round()}%',
                           style: const TextStyle(
                             fontSize: 12.5,
                             color: Colors.white70,
@@ -123,7 +198,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       Icon(Icons.circle, size: 9, color: Color(0xFF3B82F6)),
                       SizedBox(width: 4),
                       Text(
-                        'mm',
+                        '%',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -163,14 +238,24 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                '${points[_month].month}: ${points[_month].temp}°C, '
-                'intensitas hujan relatif '
-                '${(points[_month].rainfallNormalized * 100).round()}%',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${points[_month].month}: ${points[_month].temp}°C, '
+                    'intensitas hujan relatif '
+                    '${(points[_month].rainfallNormalized * 100).round()}%',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Nilai musiman adalah data contoh/simulasi.',
+                    style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                  ),
+                ],
               ),
             ],
           ),
@@ -182,7 +267,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Log Harian',
+              'Log Harian • Contoh',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -211,7 +296,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             itemBuilder: (context, index) {
               final label = _filters[index];
               final selected = label == _selectedFilter;
-                            return ChoiceChip(
+              return ChoiceChip(
                 label: Text(label),
                 selected: selected,
                 onSelected: (_) => setState(() => _selectedFilter = label),
@@ -263,9 +348,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 ),
               ),
               Expanded(
-                flex: 3,
+                flex: 2,
                 child: Text(
-                  'ramalan_besok',
+                  'sumber',
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 12,
@@ -310,7 +395,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                   Expanded(
-                    flex: 3,
+                    flex: 2,
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: Container(
@@ -319,15 +404,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: log.badgeBg,
+                          color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          log.nextForecast,
+                        child: const Text(
+                          'Contoh',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: log.badgeText,
+                            color: Colors.white,
                           ),
                         ),
                       ),

@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 enum WeatherConditionType { heavyRain, lightRain, storm, cloudy, sunny }
 
 class HourlyForecast {
@@ -49,17 +47,8 @@ class MonthlyClimatePoint {
 class WeatherLogEntry {
   final String date;
   final String condition;
-  final String nextForecast;
-  final Color badgeBg;
-  final Color badgeText;
 
-  const WeatherLogEntry({
-    required this.date,
-    required this.condition,
-    required this.nextForecast,
-    required this.badgeBg,
-    required this.badgeText,
-  });
+  const WeatherLogEntry({required this.date, required this.condition});
 }
 
 class ChatMessage {

@@ -22,6 +22,7 @@ class ForecastScreen extends StatelessWidget {
       weatherContext.now.day + 1,
     );
     final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
+    final tomorrowForecast = dailyForecasts.first;
     return Scaffold(
       backgroundColor: Colors.transparent,
       floatingActionButton: Padding(
@@ -56,10 +57,7 @@ class ForecastScreen extends StatelessWidget {
                   ),
                   Text(
                     weatherContext.location,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: Colors.white70,
-                    ),
+                    style: TextStyle(fontSize: 13.5, color: Colors.white70),
                   ),
                 ],
               ),
@@ -151,12 +149,12 @@ class ForecastScreen extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Hujan Lebat',
+                            tomorrowForecast.conditionLabel,
                             style: TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
@@ -174,7 +172,8 @@ class ForecastScreen extends StatelessWidget {
                               ),
                               children: [
                                 TextSpan(
-                                  text: '28.5 mm',
+                                  text:
+                                      '${DummyWeatherData.expectedRainfallMm.toStringAsFixed(1)} mm',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: Color(0xFFC7D2FE),
@@ -185,7 +184,9 @@ class ForecastScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Suhu 23.0°C – 31.2°C • Tutupan\nAwan 86%',
+                            'Suhu ${tomorrowForecast.minTemp.toStringAsFixed(0)}°C – '
+                            '${tomorrowForecast.maxTemp.toStringAsFixed(0)}°C • '
+                            'Tutupan Awan ${tomorrowForecast.cloudCover}%',
                             style: TextStyle(
                               fontSize: 13,
                               color: Colors.white70,

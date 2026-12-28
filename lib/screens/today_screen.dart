@@ -32,6 +32,9 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     _automaticSelection = DummyWeatherData.closestHourlyIndex(DateTime.now());
+    _manualSelection = DummyWeatherData.hourly.indexOf(
+      DummyWeatherData.summaryHour,
+    );
     _scheduleClockUpdate();
   }
 
@@ -65,36 +68,15 @@ class _TodayScreenState extends State<TodayScreen> {
     super.dispose();
   }
 
-  String _label(WeatherConditionType c) => switch (c) {
-    WeatherConditionType.heavyRain => 'Hujan deras',
-    WeatherConditionType.storm => 'Badai petir',
-    WeatherConditionType.lightRain => 'Hujan ringan',
-    WeatherConditionType.cloudy => 'Berawan',
-    WeatherConditionType.sunny => 'Cerah',
-  };
-
   Widget _glass(Widget child) => Container(
     margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
     ),
     child: child,
-  );
-
-  Widget _detail(IconData icon, String title, String value) => SizedBox(
-    width: 130,
-    child: Column(
-      children: [
-        Icon(icon, color: Colors.white),
-        Text(title),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-      ],
-    ),
   );
 
   @override
@@ -103,6 +85,7 @@ class _TodayScreenState extends State<TodayScreen> {
     final selected = _manualSelection ?? _automaticSelection;
     final hour = DummyWeatherData.hourly[selected];
     final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
+    final todayRange = dailyForecasts.first;
 
     final content = SafeArea(
       bottom: false,
@@ -111,116 +94,196 @@ class _TodayScreenState extends State<TodayScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-              children: [
-                Text(
-                  weatherContext.location,
-                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
-                ),
-                Text(WeatherDates.formatFullDate(weatherContext.now)),
-                const SizedBox(height: 48),
-                Text(
-                  '${hour.temp.round()}°',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 128,
-                    fontWeight: FontWeight.w300,
-                  ),
-                ),
-                Text(
-                  '${_label(hour.condition)}  23° / 32°',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 20),
-                ),
-                const SizedBox(height: 72),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth <= 420;
+                final temperatureSize = isCompact ? 104.0 : 132.0;
 
-                // Per jam: ketuk untuk mengganti cuaca
-                _glass(
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final (i, h) in DummyWeatherData.hourly.indexed)
-                          GestureDetector(
-                            onTap: () {
-                              setState(() => _manualSelection = i);
-                              widget.onConditionChanged?.call(
-                                DummyWeatherData.hourly[i].condition,
-                              );
-                            },
-                            child: Container(
-                              width: 82,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: i == selected
-                                    ? const Color(0xFF1D6FE0)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(18),
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    isCompact ? 16 : 24,
+                    16,
+                    isCompact ? 16 : 24,
+                    112,
+                  ),
+                  children: [
+                    Text(
+                      weatherContext.location,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      WeatherDates.formatFullDate(weatherContext.now),
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    SizedBox(height: isCompact ? 24 : 32),
+                    Text(
+                      '${hour.temp.toStringAsFixed(1)}°',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: temperatureSize,
+                        height: 0.92,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: -4,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${DummyWeatherData.conditionLabel(hour.condition)}  '
+                      '${todayRange.minTemp.round()}° / '
+                      '${todayRange.maxTemp.round()}°',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    SizedBox(height: isCompact ? 34 : 44),
+
+                    // Per jam: ketuk untuk mengganti cuaca
+                    _glass(
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final (i, h)
+                                in DummyWeatherData.hourly.indexed)
+                              Semantics(
+                                button: true,
+                                selected: i == selected,
+                                label: '${h.time}, ${h.temp.round()} degrees',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(18),
+                                  onTap: () {
+                                    setState(() => _manualSelection = i);
+                                    widget.onConditionChanged?.call(
+                                      DummyWeatherData.hourly[i].condition,
+                                    );
+                                  },
+                                  child: Container(
+                                    width: 82,
+                                    height: 132,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: i == selected
+                                          ? const Color(0xFF1D6FE0)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          h.time,
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Icon(
+                                          conditionIcon(h.condition),
+                                          size: 30,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(height: 7),
+                                        Text(
+                                          '${h.temp.round()}°',
+                                          style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
-                              child: Column(
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    _glass(
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            color: Color(0xFFFFD166),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              DummyWeatherData.rainWarning,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    _glass(
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final d in dailyForecasts)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Row(
                                 children: [
-                                  Text(h.time),
-                                  const SizedBox(height: 8),
+                                  Expanded(
+                                    child: Text(
+                                      d.dayLabel,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
                                   Icon(
-                                    conditionIcon(h.condition),
+                                    conditionIcon(d.condition),
+                                    size: 24,
                                     color: Colors.white,
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${h.temp.round()}°',
-                                    style: const TextStyle(fontSize: 20),
+                                  const SizedBox(width: 14),
+                                  SizedBox(
+                                    width: 82,
+                                    child: Text(
+                                      '${d.minTemp.round()}° / ${d.maxTemp.round()}°',
+                                      textAlign: TextAlign.right,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                _glass(
-                  Column(
-                    children: [
-                      for (final d in dailyForecasts)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
-                            children: [
-                              Expanded(child: Text(d.dayLabel)),
-                              Icon(
-                                conditionIcon(d.condition),
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 16),
-                              Text(
-                                '${d.minTemp.round()}° / ${d.maxTemp.round()}°',
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-
-                _glass(
-                  Wrap(
-                    alignment: WrapAlignment.spaceAround,
-                    runSpacing: 16,
-                    children: [
-                      _detail(Icons.water_drop_outlined, 'Kelembaban', '80%'),
-                      _detail(
-                        Icons.thunderstorm_outlined,
-                        'Curah hujan',
-                        '23.4 mm',
+                        ],
                       ),
-                      _detail(Icons.air_rounded, 'Angin', '9 km/h'),
-                      _detail(Icons.speed_rounded, 'Tekanan', '1008 hPa'),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

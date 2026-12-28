@@ -21,20 +21,20 @@ class WeatherApiService {
     }
   }
 
-  static Future<String> predictWeather(Map<String, dynamic> features) async {
+  static Future<double?> predictTemperature(String tanggal, int jam) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/predict/'),
+        Uri.parse('$baseUrl/forecast/'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(features),
+        body: jsonEncode({'tanggal': tanggal, 'jam': jam}),
       );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        return data['ramalan'] ?? 'Tidak diketahui';
+        return (data['ramalan_suhu'] as num).toDouble();
       }
-      return 'Gagal mendapatkan prediksi.';
+      return null;
     } catch (e) {
-      return 'Tidak dapat terhubung ke server. Pastikan backend berjalan.';
+      return null;
     }
   }
 }
