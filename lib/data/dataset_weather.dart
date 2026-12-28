@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/services.dart' as services;
@@ -270,7 +269,7 @@ class DatasetWeatherData {
     if (nextAggregate != null) return _dailyFromAggregate(nextAggregate);
 
     final current = dailyByDate[_iso(date)];
-    if (current == null)
+    if (current == null) {
       return _dailyFromAggregate(
         DailyAggregate(
           date: date,
@@ -278,6 +277,7 @@ class DatasetWeatherData {
           tomorrowCondition: 'Berawan',
         ),
       );
+    }
 
     return DailyForecast(
       dayLabel: _formatShort(next),
@@ -316,8 +316,9 @@ class DatasetWeatherData {
 
   String rainWarningFor(DateTime date) {
     final aggregate = dailyByDate[_iso(date)];
-    if (aggregate == null)
+    if (aggregate == null) {
       return 'Data cuaca belum tersedia untuk tanggal ini.';
+    }
     if (aggregate.rainMm / aggregate.count >= 1.5) {
       return 'Potensi hujan sepanjang hari; bawa payung dan hindari aktivitas luar ruangan.';
     }
