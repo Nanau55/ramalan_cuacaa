@@ -1,12 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'data/dataset_weather.dart';
 import 'data/weather_context.dart';
 import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  DatasetWeatherData.instance = await DatasetWeatherData.load();
   runApp(const AwanKuApp());
 }
 

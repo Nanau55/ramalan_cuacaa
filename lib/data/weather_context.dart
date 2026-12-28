@@ -11,6 +11,8 @@ import 'package:http/http.dart' as http;
 class WeatherContext extends ChangeNotifier with WidgetsBindingObserver {
   DateTime _now = DateTime.now();
   String _location = 'Mendeteksi lokasi...';
+  double? _latitude;
+  double? _longitude;
   Timer? _dateTimer;
   StreamSubscription<Position>? _positionSubscription;
   Future<void>? _locationRefresh;
@@ -18,6 +20,8 @@ class WeatherContext extends ChangeNotifier with WidgetsBindingObserver {
 
   DateTime get now => _now;
   String get location => _location;
+  double? get latitude => _latitude;
+  double? get longitude => _longitude;
 
   void start() {
     WidgetsBinding.instance.addObserver(this);
@@ -89,6 +93,11 @@ class WeatherContext extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _setLocationFromPosition(Position position) async {
     final request = ++_locationRequest;
+    if (_latitude != position.latitude || _longitude != position.longitude) {
+      _latitude = position.latitude;
+      _longitude = position.longitude;
+      notifyListeners();
+    }
     if ((kIsWeb ||
             defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS) &&

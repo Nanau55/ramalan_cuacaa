@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../data/dummy_weather_data.dart';
+import '../data/dataset_weather.dart';
 import '../data/weather_context.dart';
 import '../data/weather_dates.dart';
 import '../models/weather_models.dart';
@@ -24,18 +24,37 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  int? _manualSelection;
   late int _automaticSelection;
+  late DateTime _effectiveDate;
   Timer? _clockTimer;
+  final ScrollController _hourlyScrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _automaticSelection = DummyWeatherData.closestHourlyIndex(DateTime.now());
-    _manualSelection = DummyWeatherData.hourly.indexOf(
-      DummyWeatherData.summaryHour,
-    );
+    final data = DatasetWeatherData.instance!;
+    _effectiveDate = data.dateFor(DateTime.now());
+    _automaticSelection = data.closestThreeHourIndex(DateTime.now());
+    _scrollToCurrentHour(_automaticSelection);
     _scheduleClockUpdate();
+  }
+
+  void _scrollToCurrentHour(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_hourlyScrollController.hasClients) return;
+      final position = _hourlyScrollController.position;
+      const itemWidth = 82.0;
+      final target =
+          (index * itemWidth - (position.viewportDimension - itemWidth) / 2)
+              .clamp(0.0, position.maxScrollExtent)
+              .toDouble();
+      if ((position.pixels - target).abs() < 1) return;
+      _hourlyScrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   void _scheduleClockUpdate() {
@@ -48,13 +67,20 @@ class _TodayScreenState extends State<TodayScreen> {
       ),
       () {
         if (!mounted) return;
-        if (_manualSelection == null) {
-          final selection = DummyWeatherData.closestHourlyIndex(DateTime.now());
-          if (selection != _automaticSelection) {
-            setState(() => _automaticSelection = selection);
-            widget.onConditionChanged?.call(
-              DummyWeatherData.hourly[selection].condition,
-            );
+        final data = DatasetWeatherData.instance!;
+        final currentTime = DateTime.now();
+        final effectiveDate = data.dateFor(currentTime);
+        final hourly = data.threeHourlyFor(effectiveDate);
+        final selection = data.closestThreeHourIndex(currentTime);
+        final selectionChanged = selection != _automaticSelection;
+        if (selectionChanged || effectiveDate != _effectiveDate) {
+          setState(() {
+            _automaticSelection = selection;
+            _effectiveDate = effectiveDate;
+          });
+          if (selectionChanged) _scrollToCurrentHour(selection);
+          if (hourly.isNotEmpty) {
+            widget.onConditionChanged?.call(hourly[selection].condition);
           }
         }
         _scheduleClockUpdate();
@@ -65,6 +91,7 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _hourlyScrollController.dispose();
     super.dispose();
   }
 
@@ -82,9 +109,13 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final weatherContext = WeatherContextScope.of(context);
-    final selected = _manualSelection ?? _automaticSelection;
-    final hour = DummyWeatherData.hourly[selected];
-    final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
+    final data = DatasetWeatherData.instance!;
+    final currentTime = DateTime.now();
+    final effectiveDate = data.dateFor(currentTime);
+    final hourly = data.threeHourlyFor(effectiveDate);
+    final selected = data.closestThreeHourIndex(currentTime);
+    final hour = hourly[selected];
+    final dailyForecasts = data.dailyFor(effectiveDate, 7);
     final todayRange = dailyForecasts.first;
 
     final content = SafeArea(
@@ -119,12 +150,24 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      WeatherDates.formatFullDate(weatherContext.now),
+                      WeatherDates.formatFullDate(effectiveDate),
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
+                    if (!data.isLiveDate(weatherContext.now))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          'Data terbaru tersedia: '
+                          '${WeatherDates.formatFullDate(effectiveDate)}',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ),
                     SizedBox(height: isCompact ? 24 : 32),
                     Text(
                       '${hour.temp.toStringAsFixed(1)}°',
@@ -138,7 +181,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${DummyWeatherData.conditionLabel(hour.condition)}  '
+                      '${DatasetWeatherData.conditionLabel(hour.condition)}  '
                       '${todayRange.minTemp.round()}° / '
                       '${todayRange.maxTemp.round()}°',
                       textAlign: TextAlign.center,
@@ -152,11 +195,11 @@ class _TodayScreenState extends State<TodayScreen> {
                     // Per jam: ketuk untuk mengganti cuaca
                     _glass(
                       SingleChildScrollView(
+                        controller: _hourlyScrollController,
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            for (final (i, h)
-                                in DummyWeatherData.hourly.indexed)
+                            for (final (i, h) in hourly.indexed)
                               Semantics(
                                 button: true,
                                 selected: i == selected,
@@ -164,9 +207,8 @@ class _TodayScreenState extends State<TodayScreen> {
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(18),
                                   onTap: () {
-                                    setState(() => _manualSelection = i);
                                     widget.onConditionChanged?.call(
-                                      DummyWeatherData.hourly[i].condition,
+                                      hourly[i].condition,
                                     );
                                   },
                                   child: Container(
@@ -228,7 +270,7 @@ class _TodayScreenState extends State<TodayScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              DummyWeatherData.rainWarning,
+                              data.rainWarningFor(effectiveDate),
                               style: const TextStyle(
                                 fontSize: 13,
                                 height: 1.35,

@@ -21,6 +21,9 @@ class DailyForecast {
   final double minTemp;
   final double maxTemp;
   final int cloudCover;
+  final DateTime? date;
+  final double? rainfallMm;
+  final int? precipitationChance;
 
   const DailyForecast({
     required this.dayLabel,
@@ -29,6 +32,25 @@ class DailyForecast {
     required this.minTemp,
     required this.maxTemp,
     required this.cloudCover,
+    this.date,
+    this.rainfallMm,
+    this.precipitationChance,
+  });
+}
+
+class WeatherPrediction {
+  final WeatherConditionType condition;
+  final String conditionLabel;
+  final double minTemp;
+  final double maxTemp;
+  final int precipitationChance;
+
+  const WeatherPrediction({
+    required this.condition,
+    required this.conditionLabel,
+    required this.minTemp,
+    required this.maxTemp,
+    required this.precipitationChance,
   });
 }
 
@@ -47,8 +69,13 @@ class MonthlyClimatePoint {
 class WeatherLogEntry {
   final String date;
   final String condition;
+  final String? prediction;
 
-  const WeatherLogEntry({required this.date, required this.condition});
+  const WeatherLogEntry({
+    required this.date,
+    required this.condition,
+    this.prediction,
+  });
 }
 
 class ChatMessage {

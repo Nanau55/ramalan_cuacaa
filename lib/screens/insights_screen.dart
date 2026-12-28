@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/api_service.dart';
 import '../data/dummy_weather_data.dart';
 import '../data/weather_context.dart';
 import '../data/weather_dates.dart';
@@ -18,8 +19,73 @@ class _InsightsScreenState extends State<InsightsScreen> {
   bool _isWetSeason = true;
   String _selectedFilter = 'Semua';
   int _month = 0;
+  WeatherPrediction? _tomorrowPrediction;
+  bool _isLoadingPrediction = false;
+  bool _predictionRequestFailed = false;
+  String? _predictionRequestKey;
+  int _predictionRequestId = 0;
 
   static const _filters = ['Semua', 'Hujan Lebat', 'Hujan Ringan', 'Cerah'];
+  static const _weatherLogs = [
+    (condition: 'Hujan Lebat', prediction: 'Hujan Lebat'),
+    (condition: 'Hujan Ringan', prediction: 'Hujan Lebat'),
+    (condition: 'Hujan Lebat', prediction: 'Hujan Ringan'),
+    (condition: 'Cerah', prediction: 'Cerah'),
+    (condition: 'Hujan Ringan', prediction: 'Berawan'),
+  ];
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final weatherContext = WeatherContextScope.of(context);
+    final tomorrow = DateTime(
+      weatherContext.now.year,
+      weatherContext.now.month,
+      weatherContext.now.day + 1,
+    );
+    final latitude = weatherContext.latitude;
+    final longitude = weatherContext.longitude;
+    if (latitude == null || longitude == null) return;
+
+    final requestKey =
+        '${WeatherDates.formatIsoDate(tomorrow)}:'
+        '${latitude.toStringAsFixed(4)}:${longitude.toStringAsFixed(4)}';
+    if (_predictionRequestKey == requestKey) return;
+
+    _predictionRequestKey = requestKey;
+    final requestId = ++_predictionRequestId;
+    _loadTomorrowPrediction(
+      date: tomorrow,
+      latitude: latitude,
+      longitude: longitude,
+      requestId: requestId,
+    );
+  }
+
+  Future<void> _loadTomorrowPrediction({
+    required DateTime date,
+    required double latitude,
+    required double longitude,
+    required int requestId,
+  }) async {
+    setState(() {
+      _isLoadingPrediction = true;
+      _predictionRequestFailed = false;
+      _tomorrowPrediction = null;
+    });
+    final prediction = await WeatherApiService.fetchWeatherPrediction(
+      latitude: latitude,
+      longitude: longitude,
+      date: date,
+    );
+    if (mounted && requestId == _predictionRequestId) {
+      setState(() {
+        _isLoadingPrediction = false;
+        _tomorrowPrediction = prediction;
+        _predictionRequestFailed = prediction == null;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +94,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ? DummyWeatherData.wetSeasonPoints
         : DummyWeatherData.drySeasonPoints;
     final climateSummary = DummyWeatherData.climateSummary(points);
-    final dailyForecasts = DummyWeatherData.dailyForecasts(weatherContext.now);
-    final tomorrow = dailyForecasts.first;
+    final tomorrowPrediction = _tomorrowPrediction;
     final tomorrowDate = DateTime(
       weatherContext.now.year,
       weatherContext.now.month,
       weatherContext.now.day + 1,
     );
 
-    final logs = DummyWeatherData.logsFor(weatherContext.now);
+    final datedLogs = [
+      for (final (index, log) in _weatherLogs.indexed)
+        (
+          date: WeatherDates.formatIsoDate(
+            DateTime(
+              weatherContext.now.year,
+              weatherContext.now.month,
+              weatherContext.now.day - index,
+            ),
+          ),
+          condition: log.condition,
+          prediction: log.prediction,
+        ),
+    ];
     final filteredLogs = _selectedFilter == 'Semua'
-        ? logs
-        : logs.where((e) => e.condition == _selectedFilter).toList();
+        ? datedLogs
+        : datedLogs.where((log) => log.condition == _selectedFilter).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 112),
@@ -105,7 +183,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  conditionIcon(tomorrow.condition),
+                  tomorrowPrediction == null
+                      ? Icons.cloud_outlined
+                      : conditionIcon(tomorrowPrediction.condition),
                   color: Colors.white,
                   size: 22,
                 ),
@@ -126,21 +206,47 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${WeatherDates.formatFullDate(tomorrowDate)} • '
-                      '${tomorrow.conditionLabel}',
+                      WeatherDates.formatFullDate(tomorrowDate),
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      '${tomorrow.minTemp.toStringAsFixed(1)}°C – '
-                      '${tomorrow.maxTemp.toStringAsFixed(1)}°C',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.white70,
+                    if (tomorrowPrediction != null) ...[
+                      Text(
+                        '${tomorrowPrediction.conditionLabel} • '
+                        '${tomorrowPrediction.minTemp.round()}°C – '
+                        '${tomorrowPrediction.maxTemp.round()}°C',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white70,
+                        ),
                       ),
+                      Text(
+                        'Peluang hujan maks. '
+                        '${tomorrowPrediction.precipitationChance}%',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFFC7D2FE),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ] else
+                      Text(
+                        _isLoadingPrediction
+                            ? 'Mengambil prakiraan cuaca…'
+                            : _predictionRequestFailed
+                            ? 'Prakiraan belum tersedia. Periksa koneksi.'
+                            : 'Izinkan lokasi untuk mengambil prakiraan.',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    const Text(
+                      'Sumber: Open-Meteo • prakiraan harian',
+                      style: TextStyle(fontSize: 10.5, color: Colors.white54),
                     ),
                   ],
                 ),
@@ -262,12 +368,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ),
         const SizedBox(height: 22),
 
-        // Log Harian Header
+        // Log Harian
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Log Harian • Contoh',
+              'Log Harian',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
@@ -300,7 +406,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 label: Text(label),
                 selected: selected,
                 onSelected: (_) => setState(() => _selectedFilter = label),
-                color: const WidgetStatePropertyAll(AppColors.primaryBlue),
+                selectedColor: AppColors.primaryBlue,
+                backgroundColor: const Color(0xCC174B82),
                 labelStyle: const TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
@@ -309,8 +416,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                   side: BorderSide(
-                    color: selected ? Colors.white : Colors.transparent,
-                    width: 2,
+                    color: Colors.white.withValues(
+                      alpha: selected ? 0.95 : 0.32,
+                    ),
+                    width: selected ? 2 : 1,
                   ),
                 ),
                 showCheckmark: false,
@@ -350,7 +459,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               Expanded(
                 flex: 2,
                 child: Text(
-                  'sumber',
+                  'ramalan_besok',
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 12,
@@ -364,7 +473,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ),
         const SizedBox(height: 6),
 
-        // Log Rows
         ...filteredLogs.map(
           (log) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -388,31 +496,33 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     flex: 3,
                     child: Text(
                       log.condition,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.white70,
-                      ),
+                      style: const TextStyle(fontSize: 13, color: Colors.white),
                     ),
                   ),
                   Expanded(
                     flex: 2,
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'Contoh',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _predictionColor(log.prediction),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            log.prediction,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: log.prediction == 'Cerah'
+                                  ? const Color(0xFF8A5A00)
+                                  : Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -426,6 +536,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
       ],
     );
   }
+
+  Color _predictionColor(String prediction) => switch (prediction) {
+    'Hujan Lebat' => const Color(0xFF5B35E5),
+    'Hujan Ringan' || 'Berawan' => const Color(0xFF0961C8),
+    'Cerah' => const Color(0xFFFFF1C2),
+    _ => Colors.white24,
+  };
 }
 
 class _SeasonTab extends StatelessWidget {
