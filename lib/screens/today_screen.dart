@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/dataset_weather.dart';
+import '../data/live_weather.dart';
 import '../data/weather_context.dart';
 import '../data/weather_dates.dart';
 import '../models/weather_models.dart';
@@ -24,74 +25,114 @@ class TodayScreen extends StatefulWidget {
 }
 
 class _TodayScreenState extends State<TodayScreen> {
-  late int _automaticSelection;
-  late DateTime _effectiveDate;
+  LiveWeather? _weather;
+  DateTime? _selectedTime; // null = ikuti jam sekarang
+  DateTime _clock = DateTime.now();
+  DateTime? _lastFetch;
+  bool _loading = false;
+  bool _failed = false;
+  double? _lat;
+  double? _lon;
   Timer? _clockTimer;
-  final ScrollController _hourlyScrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    final data = DatasetWeatherData.instance!;
-    _effectiveDate = data.dateFor(DateTime.now());
-    _automaticSelection = data.closestThreeHourIndex(DateTime.now());
-    _scrollToCurrentHour(_automaticSelection);
-    _scheduleClockUpdate();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
 
-  void _scrollToCurrentHour(int index) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_hourlyScrollController.hasClients) return;
-      final position = _hourlyScrollController.position;
-      const itemWidth = 82.0;
-      final target =
-          (index * itemWidth - (position.viewportDimension - itemWidth) / 2)
-              .clamp(0.0, position.maxScrollExtent)
-              .toDouble();
-      if ((position.pixels - target).abs() < 1) return;
-      _hourlyScrollController.animateTo(
-        target,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
-    });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final location = WeatherContextScope.of(context);
+    final lat = location.latitude;
+    final lon = location.longitude;
+    if (lat == null || lon == null) return;
+    final moved =
+        _lat == null || (lat - _lat!).abs() > 0.01 || (lon - _lon!).abs() > 0.01;
+    if (moved) {
+      _lat = lat;
+      _lon = lon;
+      _load();
+    }
   }
 
-  void _scheduleClockUpdate() {
+  void _tick() {
     final now = DateTime.now();
-    _clockTimer = Timer(
-      Duration(
-        minutes: 1,
-        seconds: -now.second,
-        milliseconds: -now.millisecond,
-      ),
-      () {
-        if (!mounted) return;
-        final data = DatasetWeatherData.instance!;
-        final currentTime = DateTime.now();
-        final effectiveDate = data.dateFor(currentTime);
-        final hourly = data.threeHourlyFor(effectiveDate);
-        final selection = data.closestThreeHourIndex(currentTime);
-        final selectionChanged = selection != _automaticSelection;
-        if (selectionChanged || effectiveDate != _effectiveDate) {
-          setState(() {
-            _automaticSelection = selection;
-            _effectiveDate = effectiveDate;
-          });
-          if (selectionChanged) _scrollToCurrentHour(selection);
-          if (hourly.isNotEmpty) {
-            widget.onConditionChanged?.call(hourly[selection].condition);
-          }
-        }
-        _scheduleClockUpdate();
-      },
+    final age = _lastFetch == null ? null : now.difference(_lastFetch!);
+    // Perbarui tiap 10 menit, atau coba lagi setelah 1 menit kalau gagal
+    if (age != null && age.inMinutes >= (_failed ? 1 : 10)) _load();
+    if (now.minute == _clock.minute && now.hour == _clock.hour) return;
+    final hourChanged = now.hour != _clock.hour;
+    setState(() {
+      _clock = now;
+      if (hourChanged) _selectedTime = null;
+    });
+    if (hourChanged) _notifyCondition();
+  }
+
+  Future<void> _load() async {
+    if (_loading || _lat == null) return;
+    _loading = true;
+    _lastFetch = DateTime.now();
+    try {
+      final result = await LiveWeather.fetch(_lat!, _lon!);
+      if (!mounted) return;
+      setState(() {
+        _weather = result;
+        _failed = false;
+      });
+      _notifyCondition();
+    } catch (error) {
+      debugPrint('Gagal mengambil cuaca: $error');
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _loading = false;
+    }
+  }
+
+  /// 8 kotak: mulai dari jam sekarang, lalu tiap 3 jam.
+  List<LiveHour> get _slots {
+    final weather = _weather;
+    if (weather == null) return const [];
+    final start = DateTime(_clock.year, _clock.month, _clock.day, _clock.hour);
+    final upcoming = weather.hours.where((h) => !h.time.isBefore(start)).toList();
+    return [for (var i = 0; i < upcoming.length && i < 24; i += 3) upcoming[i]];
+  }
+
+  LiveHour? get _selectedHour {
+    for (final h in _slots.skip(1)) {
+      if (h.time == _selectedTime) return h;
+    }
+    return null;
+  }
+
+  WeatherConditionType get _condition =>
+      _selectedHour?.condition ?? _weather?.condition ?? WeatherConditionType.sunny;
+
+  void _notifyCondition() => widget.onConditionChanged?.call(_condition);
+
+  String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  String _rainWarning() {
+    final rainy = _slots.take(5).any(
+      (h) =>
+          h.condition != WeatherConditionType.sunny &&
+          h.condition != WeatherConditionType.cloudy,
     );
+    final rainingNow =
+        _weather != null &&
+        _weather!.condition != WeatherConditionType.sunny &&
+        _weather!.condition != WeatherConditionType.cloudy;
+    if (rainingNow) return 'Sedang hujan. Bawa payung bila keluar rumah.';
+    if (rainy) return 'Ada potensi hujan dalam 12 jam ke depan; siapkan payung.';
+    return 'Cuaca relatif kering. Tetap periksa prakiraan sebelum beraktivitas luar.';
   }
 
   @override
   void dispose() {
     _clockTimer?.cancel();
-    _hourlyScrollController.dispose();
     super.dispose();
   }
 
@@ -109,14 +150,11 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   Widget build(BuildContext context) {
     final weatherContext = WeatherContextScope.of(context);
-    final data = DatasetWeatherData.instance!;
-    final currentTime = DateTime.now();
-    final effectiveDate = data.dateFor(currentTime);
-    final hourly = data.threeHourlyFor(effectiveDate);
-    final selected = data.closestThreeHourIndex(currentTime);
-    final hour = hourly[selected];
-    final dailyForecasts = data.dailyFor(effectiveDate, 7);
-    final todayRange = dailyForecasts.first;
+    final weather = _weather;
+    final slots = _slots;
+    final selectedHour = _selectedHour;
+    final temp = selectedHour?.temp ?? weather?.temp;
+    final today = weather?.days.first;
 
     final content = SafeArea(
       bottom: false,
@@ -150,27 +188,15 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      WeatherDates.formatFullDate(effectiveDate),
+                      '${WeatherDates.formatFullDate(_clock)}  •  ${_hhmm(_clock)}',
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    if (!data.isLiveDate(weatherContext.now))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          'Data terbaru tersedia: '
-                          '${WeatherDates.formatFullDate(effectiveDate)}',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ),
                     SizedBox(height: isCompact ? 24 : 32),
                     Text(
-                      '${hour.temp.toStringAsFixed(1)}°',
+                      temp == null ? '--°' : '${temp.toStringAsFixed(1)}°',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: temperatureSize,
@@ -181,9 +207,10 @@ class _TodayScreenState extends State<TodayScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${DatasetWeatherData.conditionLabel(hour.condition)}  '
-                      '${todayRange.minTemp.round()}° / '
-                      '${todayRange.maxTemp.round()}°',
+                      weather == null
+                          ? (_failed ? 'Gagal memuat cuaca' : 'Memuat cuaca...')
+                          : '${DatasetWeatherData.conditionLabel(_condition)}  '
+                                '${today!.min.round()}° / ${today.max.round()}°',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 20,
@@ -195,54 +222,55 @@ class _TodayScreenState extends State<TodayScreen> {
                     // Per jam: ketuk untuk mengganti cuaca
                     _glass(
                       SingleChildScrollView(
-                        controller: _hourlyScrollController,
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            for (final (i, h) in hourly.indexed)
-                              Semantics(
-                                button: true,
-                                selected: i == selected,
-                                label: '${h.time}, ${h.temp.round()} degrees',
+                            for (final (i, h) in slots.indexed)
+                              Material(
+                                color:
+                                    (selectedHour == null
+                                        ? i == 0
+                                        : h.time == selectedHour.time)
+                                    ? const Color(0xFF1D6FE0)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(18),
                                 child: InkWell(
                                   borderRadius: BorderRadius.circular(18),
                                   onTap: () {
-                                    widget.onConditionChanged?.call(
-                                      hourly[i].condition,
+                                    setState(
+                                      () => _selectedTime = i == 0
+                                          ? null
+                                          : h.time,
                                     );
+                                    _notifyCondition();
                                   },
-                                  child: Container(
+                                  child: SizedBox(
                                     width: 82,
                                     height: 132,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: i == selected
-                                          ? const Color(0xFF1D6FE0)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
                                     child: Column(
-                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Text(
-                                          h.time,
+                                          i == 0 ? 'Sekarang' : _hhmm(h.time),
                                           style: const TextStyle(
-                                            fontSize: 16,
+                                            fontSize: 15,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                         const SizedBox(height: 8),
                                         Icon(
-                                          conditionIcon(h.condition),
+                                          conditionIcon(
+                                            i == 0
+                                                ? weather!.condition
+                                                : h.condition,
+                                          ),
                                           size: 30,
                                           color: Colors.white,
                                         ),
                                         const SizedBox(height: 7),
                                         Text(
-                                          '${h.temp.round()}°',
+                                          '${(i == 0 ? weather!.temp : h.temp).round()}°',
                                           style: const TextStyle(
                                             fontSize: 22,
                                             fontWeight: FontWeight.w600,
@@ -270,7 +298,7 @@ class _TodayScreenState extends State<TodayScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              data.rainWarningFor(effectiveDate),
+                              weather == null ? 'Menunggu data cuaca...' : _rainWarning(),
                               style: const TextStyle(
                                 fontSize: 13,
                                 height: 1.35,
@@ -286,14 +314,14 @@ class _TodayScreenState extends State<TodayScreen> {
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          for (final d in dailyForecasts)
+                          for (final d in weather?.days ?? <LiveDay>[])
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 7),
                               child: Row(
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      d.dayLabel,
+                                      WeatherDates.formatShortDate(d.date),
                                       style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600,
@@ -309,7 +337,7 @@ class _TodayScreenState extends State<TodayScreen> {
                                   SizedBox(
                                     width: 82,
                                     child: Text(
-                                      '${d.minTemp.round()}° / ${d.maxTemp.round()}°',
+                                      '${d.min.round()}° / ${d.max.round()}°',
                                       textAlign: TextAlign.right,
                                       style: const TextStyle(
                                         fontSize: 15,
@@ -333,7 +361,7 @@ class _TodayScreenState extends State<TodayScreen> {
     );
 
     if (widget.showWeatherBackground) {
-      return WeatherBackground(condition: hour.condition, child: content);
+      return WeatherBackground(condition: _condition, child: content);
     }
     return content;
   }
